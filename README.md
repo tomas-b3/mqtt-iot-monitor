@@ -195,6 +195,8 @@ sudo systemctl start mosquitto
 
 <!-- Screenshot 1: monitor output (tests 1, 2, 3) -->
 ![Monitor output](01_monitor_output.png)
+<img width="1261" height="453" alt="01_monitor_output" src="https://github.com/user-attachments/assets/22f85d45-33d9-4343-b220-11f48adf3735" />
+
 
 
 <!-- Screenshot 2: alerts in monitor and mosquitto_sub (tests 4, 5, 6, 7) -->
