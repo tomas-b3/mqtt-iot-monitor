@@ -199,18 +199,30 @@ Monitor output
 
 
 
-<!-- Screenshot 2: alerts in monitor and mosquitto_sub (tests 4, 5, 6, 7) -->
-![Alerts](screenshots/02_alerts.png)
+Alerts
+<img width="997" height="158" alt="image" src="https://github.com/user-attachments/assets/08b253cb-d58e-4f95-981d-7e3afdd7c532" />
+
 
 
 <!-- Screenshot 3: malformed JSON (test 8) -->
-![Malformed JSON](screenshots/03_malformed_json.png)
+Malformed JSON
+<img width="1015" height="38" alt="image" src="https://github.com/user-attachments/assets/8cf683aa-b30f-452e-8be2-b12e5958b89e" />
+
+<img width="1015" height="59" alt="image" src="https://github.com/user-attachments/assets/2c6614e7-31fb-4de0-b1a8-31ae1a8f03d2" />
+
 
 <!-- Screenshot 4: broker restart (test 9) -->
-![Reconnect](screenshots/04_reconnect.png)
+Reconnect
+<img width="726" height="59" alt="image" src="https://github.com/user-attachments/assets/0ad3eeb5-73fa-4a07-9ea4-e63d19590a47" />
+
+<img width="744" height="147" alt="image" src="https://github.com/user-attachments/assets/72718ee3-febc-40e4-8c1a-20b9b26aa8bf" />
+
+
 
 <!-- Screenshot 5: Ctrl+C summary (test 10) -->
-![Summary](screenshots/05_summary.png)
+Summary
+<img width="1014" height="290" alt="image" src="https://github.com/user-attachments/assets/04d650b6-df7a-4556-9b44-a2f141f13faa" />
+
 
 ## Known limitations
 
