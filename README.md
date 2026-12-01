@@ -37,7 +37,7 @@ Install the libraries used by the C program:
 sudo apt install libmosquitto-dev libcjson-dev
 ```
 
-Install Python with virtual environment support (for the simulator):
+Install Python with virtual environment support:
 
 ```bash
 sudo apt install python3-full python3-venv
@@ -51,11 +51,13 @@ sudo systemctl enable --now mosquitto
 
 ## Build instructions
 
-Clone the repository and build the program:
+Clone the repository:
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/mqtt-iot-monitor.git
 ```
+
+Build the program:
 
 ```bash
 make
@@ -154,11 +156,13 @@ Start the simulator:
 python mqtt_simulator.py
 ```
 
-Stop everything with `Ctrl+C`, starting with the simulator.
+Stop the simulator with `Ctrl+C`, then leave the environment with `deactivate`.
 
-## Testing instructions and results
+Stop the monitor with `Ctrl+C` as well.
 
-Each test lists the command to run and what you should see. The screenshots are in the `screenshots/` folder.
+## Testing instructions
+
+Each test has a command to run and the result you should see.
 
 | # | Test | How to run | Expected result |
 |---|---|---|---|
@@ -169,8 +173,8 @@ Each test lists the command to run and what you should see. The screenshots are 
 | 5 | High humidity | Wait for the simulator | `WARNING: ... high humidity` and `Alert sent` |
 | 6 | Low battery | Wait for the simulator | `WARNING: ... low battery` and `Alert sent` |
 | 7 | Alert topics | Watch Terminal 2 | Alerts appear on `iot/devices/<id>/alert` |
-| 8 | Malformed JSON | See command below | `Invalid message from ...: invalid JSON` |
-| 9 | Broker restart | See command below | `Connection lost`, then `Connected to broker` |
+| 8 | Malformed JSON | Command below | `Invalid message from ...: invalid JSON` |
+| 9 | Broker restart | Commands below | `Connection lost`, then `Connected to broker` |
 | 10 | Ctrl+C | Press `Ctrl+C` in the monitor | `Shutting down...` and `Device summary` |
 
 Test 8 command (in a new terminal):
@@ -187,13 +191,22 @@ sudo systemctl stop mosquitto
 sudo systemctl start mosquitto
 ```
 
-### Screenshots
+### Results
 
-Screenshot 1: `screenshots/01_monitor_output.png`
-Screenshot 2: `screenshots/02_alerts.png`
-Screenshot 3: `screenshots/03_malformed_json.png`
-Screenshot 4: `screenshots/04_reconnect.png`
-Screenshot 5: `screenshots/05_summary.png`
+<!-- Screenshot 1: monitor output (tests 1, 2, 3) -->
+![Monitor output](screenshots/01_monitor_output.png)
+
+<!-- Screenshot 2: alerts in monitor and mosquitto_sub (tests 4, 5, 6, 7) -->
+![Alerts](screenshots/02_alerts.png)
+
+<!-- Screenshot 3: malformed JSON (test 8) -->
+![Malformed JSON](screenshots/03_malformed_json.png)
+
+<!-- Screenshot 4: broker restart (test 9) -->
+![Reconnect](screenshots/04_reconnect.png)
+
+<!-- Screenshot 5: Ctrl+C summary (test 10) -->
+![Summary](screenshots/05_summary.png)
 
 ## Known limitations
 
