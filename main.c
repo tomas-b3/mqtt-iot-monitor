@@ -25,12 +25,13 @@
 #define ID_LEN          64
 #define ID_CHARS        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
 
-/* Alert limits */
-#define TEMP_LIMIT      30.0   /* degrees Celsius */
-#define HUM_LIMIT       80.0   /* percent */
-#define BATT_LIMIT      20     /* percent */
 
-/* One message after it has been checked */
+#define TEMP_LIMIT      30.0   
+#define HUM_LIMIT       80.0   
+#define BATT_LIMIT      20     
+#define INACTIVE_SEC    10
+
+//one message
 typedef struct {
     char   id[ID_LEN];
     double temperature;
@@ -39,41 +40,40 @@ typedef struct {
     long   timestamp;
 } Telemetry;
 
-/* Last known state of one device */
+//last seen message
 typedef struct {
-    int    used;          /* 1 = this slot holds a device */
+    int    used;          //1
     char   id[ID_LEN];
     double temperature;
     double humidity;
     int    battery;
     long   timestamp;
-    time_t last_seen;     /* local time when the last message arrived, 0 = never */
-    int    temp_alert;    /* 1 = alert already sent, value still too high */
+    time_t last_seen;     
+    int    temp_alert;    
     int    hum_alert;
     int    batt_alert;
+    int    inactive;
 } Device;
 
-static volatile sig_atomic_t running = 1;
+static volatile int running = 1; 
 static struct mosquitto *mosq = NULL;
 static FILE *log_file = NULL;
 static Device devices[MAX_DEVICES];
 
-/* ---------- Printing and logging ---------- */
 
-/* Prints a line with the time to the screen and to the log file (if -o is used) */
-static void log_msg(const char *fmt, ...)
+
+// print a message with a timestamp to monitor.loggg
+static void log_msg(const char *fmt, ...) 
 {
     char stamp[16];
     char text[512];
-    time_t now = time(NULL);
-    struct tm tm_now;
+    time_t now = time(NULL); //time now
     va_list args;
 
-    localtime_r(&now, &tm_now);
-    strftime(stamp, sizeof stamp, "%H:%M:%S", &tm_now);
+    strftime(stamp, sizeof(stamp), "%H:%M:%S", localtime(&now));
 
     va_start(args, fmt);
-    vsnprintf(text, sizeof text, fmt, args);
+    vsnprintf(text, sizeof(text), fmt, args);
     va_end(args);
 
     printf("[%s] %s\n", stamp, text);
@@ -85,15 +85,16 @@ static void log_msg(const char *fmt, ...)
     }
 }
 
-/* ---------- Checking the JSON message ---------- */
 
-/* Returns 1 if the ID has only allowed characters and a valid length */
-static int valid_id(const char *id)
-{
-    size_t len = strlen(id);
 
-    return len > 0 && len < ID_LEN && strspn(id, ID_CHARS) == len;
-}
+
+// Returns 1 if the ID has only allowed characters and a valid length 
+    static int valid_id(const char *id)
+    {
+        size_t len = strlen(id);
+
+        return len > 0 && len < ID_LEN && strspn(id, ID_CHARS) == len;
+    }
 
 /* Reads a number field. Returns 1 if the field exists and is a finite number. */
 static int get_number(const cJSON *root, const char *name, double *out)
@@ -107,11 +108,8 @@ static int get_number(const cJSON *root, const char *name, double *out)
     return 1;
 }
 
-/*
- * Parses and checks one message.
- * Returns NULL if everything is fine, otherwise a short description of the problem.
- */
-static const char *parse_telemetry(const char *text, Telemetry *t)
+//check one message return NULL if valid and reason if invalid
+static const char *parse_telemetry(const char *text, Telemetry *t) //!!!!!!!!!!!!!!!
 {
     cJSON *root = cJSON_Parse(text);
     cJSON *id;
@@ -147,15 +145,14 @@ static const char *parse_telemetry(const char *text, Telemetry *t)
     return reason;
 }
 
-/* ---------- Device list ---------- */
+//DEVICEs
 
-/* Finds a device by ID. If it does not exist, uses the first free slot. */
+//if id free, return pointer to it, else return NULL
 static Device *find_device(const char *id)
 {
-    int i;
     int free_index = -1;
 
-    for (i = 0; i < MAX_DEVICES; i++) {
+    for (int i = 0; i < MAX_DEVICES; i++) {
         if (devices[i].used && strcmp(devices[i].id, id) == 0) {
             return &devices[i];
         }
@@ -170,14 +167,14 @@ static Device *find_device(const char *id)
 
     memset(&devices[free_index], 0, sizeof devices[free_index]);
     devices[free_index].used = 1;
-    snprintf(devices[free_index].id, ID_LEN, "%s", id);
+    snprintf(devices[free_index].id, ID_LEN, "%s", id); //!!!!!!!!!!!!
     return &devices[free_index];
 }
 
-/* ---------- Alerts ---------- */
 
-/* Sends one alert to iot/devices/<id>/alert */
-static void send_alert(const Device *d, const char *type, double value)
+
+//Alerts
+static void send_alert(const Device *d, const char *type, double value) //!!!!!!!!!!!!!!!!!!!!!!
 {
     char topic[128];
     char payload[256];
@@ -188,7 +185,17 @@ static void send_alert(const Device *d, const char *type, double value)
              "{\"device_id\":\"%s\",\"alert\":\"%s\",\"value\":%.2f,\"timestamp\":%ld}",
              d->id, type, value, d->timestamp);
 
-    rc = mosquitto_publish(mosq, NULL, topic, (int)strlen(payload),
+    rc = mosquitto_publish(mosq, NULL, topic, (int)strlen(payload), 
+                           payload, 1, false);
+    if (rc != MOSQ_ERR_SUCCESS) {
+        log_msg("ERROR: could not publish to %s: %s", topic, mosquitto_strerror(rc));
+    } else {
+    snprintf(topic, sizeof topic, "iot/devices/%s/alert", d->id);
+    snprintf(payload, sizeof payload,
+             "{\"device_id\":\"%s\",\"alert\":\"%s\",\"value\":%.2f,\"timestamp\":%ld}",
+             d->id, type, value, d->timestamp);
+
+    rc = mosquitto_publish(mosq, NULL, topic, (int)strlen(payload), 
                            payload, 1, false);
     if (rc != MOSQ_ERR_SUCCESS) {
         log_msg("ERROR: could not publish to %s: %s", topic, mosquitto_strerror(rc));
@@ -196,12 +203,9 @@ static void send_alert(const Device *d, const char *type, double value)
         log_msg("Alert sent: %s -> %s", topic, payload);
     }
 }
+}
 
-/*
- * Checks the three limits.
- * An alert is sent only when a value goes over its limit.
- * While it stays over the limit, no new alert is sent.
- */
+//limit testing 
 static void check_limits(Device *d)
 {
     if (d->temperature > TEMP_LIMIT) {
@@ -235,10 +239,8 @@ static void check_limits(Device *d)
     }
 }
 
-/* ---------- MQTT callbacks ---------- */
 
-/* After connecting (also after a reconnect) subscribe to telemetry */
-static void on_connect(struct mosquitto *m, void *userdata, int result)
+static void on_connect(struct mosquitto *m, void *userdata, int result) //when connected do this
 {
     int mid = 0;
     int rc;
@@ -258,8 +260,7 @@ static void on_connect(struct mosquitto *m, void *userdata, int result)
     }
 }
 
-/* The broker says if it accepted the subscription */
-static void on_subscribe(struct mosquitto *m, void *userdata, int mid,
+static void on_subscribe(struct mosquitto *m, void *userdata, int mid,//when subscribed do this
                          int qos_count, const int *granted_qos)
 {
     (void)m;
@@ -273,14 +274,14 @@ static void on_subscribe(struct mosquitto *m, void *userdata, int mid,
     }
 }
 
-/* Connection lost. The library tries to reconnect by itself. */
-static void on_disconnect(struct mosquitto *m, void *userdata, int rc)
+static void on_disconnect(struct mosquitto *m, void *userdata, int rc) //when disconnected do this
+
 {
     (void)m;
     (void)userdata;
 
     if (!running) {
-        return;   /* Ctrl+C was pressed, this is expected */
+        return;   
     }
 
     if (rc != 0) {
@@ -290,8 +291,8 @@ static void on_disconnect(struct mosquitto *m, void *userdata, int rc)
     }
 }
 
-/* A telemetry message arrived */
-static void on_message(struct mosquitto *m, void *userdata,
+
+static void on_message(struct mosquitto *m, void *userdata, //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
                        const struct mosquitto_message *msg)
 {
     char *text;
@@ -333,10 +334,10 @@ static void on_message(struct mosquitto *m, void *userdata,
         return;
     }
 
-    /* Seconds since the previous message from this device (0 for the first one) */
-    now = time(NULL);
+    now = time(NULL); //from last to current mess
     since_last = (d->last_seen == 0) ? 0 : (long)(now - d->last_seen);
     d->last_seen = now;
+    d->inactive = 0;
 
     d->temperature = t.temperature;
     d->humidity    = t.humidity;
@@ -349,16 +350,31 @@ static void on_message(struct mosquitto *m, void *userdata,
     check_limits(d);
 }
 
-/* ---------- Ctrl+C ---------- */
-
-/* Signal handler: only sets a flag */
-static void handle_sigint(int sig)
+static void handle_sigint(int sig) //Ctrl + C
 {
     (void)sig;
     running = 0;
 }
 
-/* ---------- Help, summary and cleanup ---------- */
+
+
+static void check_inactive_devices(void)
+{
+    time_t now = time(NULL);//current time
+
+    for (int i = 0; i < MAX_DEVICES; i++) {
+        if (!devices[i].used || devices[i].last_seen == 0) {
+            continue;
+        }
+
+        if (now - devices[i].last_seen >= INACTIVE_SEC && !devices[i].inactive) {
+            devices[i].inactive = 1;
+            log_msg("WARNING: %s has stopped sending data (no message for %ld s)",
+                    devices[i].id, (long)(now - devices[i].last_seen));
+        }
+    }
+}
+
 
 static void show_help(const char *prog)
 {
@@ -369,16 +385,14 @@ static void show_help(const char *prog)
     printf("  -h        show this help\n");
 }
 
-/* Prints the last known values of every device */
 static void print_summary(void)
 {
     time_t now = time(NULL);
-    int i;
     int count = 0;
 
     printf("\nDevice summary (last known values):\n");
 
-    for (i = 0; i < MAX_DEVICES; i++) {
+    for (int i = 0; i < MAX_DEVICES; i++) {
         if (!devices[i].used) {
             continue;
         }
@@ -393,7 +407,6 @@ static void print_summary(void)
     }
 }
 
-/* Stops MQTT and frees the library and the log file */
 static void shutdown_all(void)
 {
     if (mosq != NULL) {
@@ -410,8 +423,6 @@ static void shutdown_all(void)
     }
 }
 
-/* ---------- main ---------- */
-
 int main(int argc, char *argv[])
 {
     const char *host = DEFAULT_HOST;
@@ -424,7 +435,6 @@ int main(int argc, char *argv[])
     int opt;
     int rc;
 
-    /* 1. Read command-line options */
     while ((opt = getopt(argc, argv, "H:P:o:h")) != -1) {
         switch (opt) {
         case 'H':
@@ -454,7 +464,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    /* 2. Open log file (new file each run) */
+    //open log if -o
     if (log_name != NULL) {
         log_file = fopen(log_name, "w");
         if (log_file == NULL) {
@@ -463,7 +473,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    /* 3. Start libmosquitto and set up Ctrl+C */
+    //start mosq
     mosquitto_lib_init();
 
     memset(&sa, 0, sizeof sa);
@@ -512,6 +522,7 @@ int main(int argc, char *argv[])
     /* 6. Main thread waits for Ctrl+C */
     while (running) {
         sleep(1);
+        check_inactive_devices();
     }
 
     /* 7. Clean shutdown, then show the summary */
