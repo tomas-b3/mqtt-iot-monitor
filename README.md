@@ -1,126 +1,148 @@
 # MQTT IoT Device Monitor
 
-Command-line C application that subscribes to simulated IoT device telemetry over MQTT, validates JSON messages, displays device status, and publishes alerts when thresholds are exceeded.
+A command-line C program that receives telemetry from simulated IoT devices over MQTT, checks the data, shows device status, and publishes alerts when limits are exceeded.
 
-## Features
+## Required dependencies
 
-- Connects to a Mosquitto broker using libmosquitto (asynchronous)
-- Subscribes to `iot/devices/+/telemetry`
-- Parses and validates JSON with cJSON
-- Tracks multiple devices by `device_id`
-- Alerts: `HIGH_TEMPERATURE` (> 30 °C), `HIGH_HUMIDITY` (> 80 %), `LOW_BATTERY` (< 20 %)
-- Publishes alerts to `iot/devices/<device_id>/alert`
-- Automatic reconnect and resubscribe
-- Shows time since last message per device; prints a device summary on Ctrl+C
-- Graceful shutdown with Ctrl+C
-
-## Requirements
-
-- Linux (Ubuntu tested)
-- gcc, make
+- Linux (tested on Ubuntu)
+- `gcc` and `make`
 - Mosquitto broker and clients
-- libmosquitto and cJSON development libraries
-- Python 3 with venv (for the simulator)
+- `libmosquitto` and `cJSON` development libraries
+- Python 3 with `venv` (for the simulator)
 
-## Install dependencies
+Install them:
 
 ```bash
 sudo apt update
-sudo apt install build-essential mosquitto mosquitto-clients libmosquitto-dev libcjson-dev
-sudo systemctl enable --now mosquitto
+sudo apt install build-essential mosquitto mosquitto-clients libmosquitto-dev libcjson-dev python3-full python3-venv
 ```
 
-## Build
+## Build instructions
+
+Clone the repository and build:
 
 ```bash
+git clone https://github.com/YOUR_USERNAME/mqtt-iot-monitor.git
+cd mqtt-iot-monitor
 make
 ```
 
-Clean build files:
+To remove the built program:
 
 ```bash
 make clean
 ```
 
-## Run
-
-Start the monitor:
+## Usage examples
 
 ```bash
-./iot_monitor -H localhost -P 1883 -o monitor.log
+./iot_monitor -h                                  # show help
+./iot_monitor                                     # localhost:1883, no log file
+./iot_monitor -H localhost -P 1883                # explicit host and port
+./iot_monitor -H 192.168.1.100 -P 1883 -o monitor.log   # log to a file
 ```
 
-Start the simulator in another terminal:
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install "paho-mqtt>=2.0"
-python mqtt_simulator.py
-```
-
-Watch alerts in a third terminal:
-
-```bash
-mosquitto_sub -h localhost -t 'iot/devices/+/alert' -v
-```
-
-Press `Ctrl+C` in the monitor to stop it and print the device summary.
-
-## Command-line options
-
-| Option | Description | Default |
+| Option | Meaning | Default |
 |---|---|---|
-| `-H host` | MQTT broker address | `localhost` |
-| `-P port` | MQTT broker port | `1883` |
-| `-o file` | Log received messages and alerts to a file (overwritten each run) | none |
+| `-H host` | Broker address | `localhost` |
+| `-P port` | Broker port | `1883` |
+| `-o file` | Save output to a file (overwritten each run) | none |
 | `-h` | Show help | |
 
-## MQTT topics and message format
+Press `Ctrl+C` to stop. The program prints a device summary and exits.
 
-Telemetry (input):
+## MQTT topic structure and message format
 
-```
-iot/devices/<device_id>/telemetry
-{"device_id":"sensor_01","temperature":24.5,"humidity":56.2,"battery":85,"timestamp":1794301200}
-```
-
-Alert (output):
+Telemetry (received by the program):
 
 ```
-iot/devices/<device_id>/alert
-{"device_id":"sensor_01","alert":"LOW_BATTERY","value":15,"timestamp":1794301200}
+Topic:   iot/devices/<device_id>/telemetry
+Payload: {"device_id":"sensor_01","temperature":24.5,"humidity":56.2,"battery":85,"timestamp":1794301200}
 ```
 
-## Testing
+Alert (published by the program):
 
-| # | Scenario | How to check |
-|---|---|---|
-| 1 | Connect to broker | Output shows `Connected to broker` |
-| 2 | Multiple devices | `Device: sensor_01 ...`, `sensor_02`, `sensor_03` lines |
-| 3 | Parse JSON | `Device:` lines show correct values |
-| 4 | High temperature | `WARNING: ... high temperature` and alert on `/alert` topic |
-| 5 | High humidity | `WARNING: ... high humidity` and alert |
-| 6 | Low battery | `WARNING: ... low battery` and alert |
-| 7 | Alert topics | `mosquitto_sub -t 'iot/devices/+/alert' -v` shows alerts |
-| 8 | Malformed JSON | `mosquitto_pub -t iot/devices/sensor_99/telemetry -m 'not json'` gives `Invalid message ... invalid JSON` |
-| 9 | Reconnect | `sudo systemctl stop mosquitto`, wait, `sudo systemctl start mosquitto`; monitor reconnects and resubscribes |
-| 10 | Ctrl+C | Press Ctrl+C; program prints summary and exits |
+```
+Topic:   iot/devices/<device_id>/alert
+Payload: {"device_id":"sensor_01","alert":"LOW_BATTERY","value":15,"timestamp":1794301200}
+```
 
-Add your own results (screenshots or copied output) here.
+Alert types: `HIGH_TEMPERATURE` (temperature > 30 °C), `HIGH_HUMIDITY` (humidity > 80 %), `LOW_BATTERY` (battery < 20 %).
+
+Valid `device_id` values use only letters, digits, `_` and `-`.
+
+## Instructions for starting the broker and simulator
+
+1. Start Mosquitto and check it:
+
+   ```bash
+   sudo systemctl enable --now mosquitto
+   sudo systemctl status mosquitto
+   ```
+
+2. Start the simulator (in its own terminal):
+
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   pip install "paho-mqtt>=2.0"
+   python mqtt_simulator.py
+   ```
+
+3. Start the monitor (in another terminal):
+
+   ```bash
+   ./iot_monitor -H localhost -P 1883 -o monitor.log
+   ```
+
+4. Watch alerts (in a third terminal):
+
+   ```bash
+   mosquitto_sub -h localhost -t 'iot/devices/+/alert' -v
+   ```
+
+Start `mosquitto_sub` before the simulator, otherwise early alerts are missed (alerts are not retained).
+
+## Testing instructions and results
+
+| # | Test | How to run | Expected result |
+|---|---|---|---|
+| 1 | Connect to broker | Start monitor | `Connected to broker`, `Subscription active` |
+| 2 | Multiple devices | Run simulator | `Device:` lines for `sensor_01`, `sensor_02`, `sensor_03` |
+| 3 | Parse JSON | Check `Device:` lines | Values match the simulator output |
+| 4 | High temperature | Wait for simulator | `WARNING: ... high temperature` and `Alert sent` |
+| 5 | High humidity | Wait for simulator | `WARNING: ... high humidity` and `Alert sent` |
+| 6 | Low battery | Wait for simulator | `WARNING: ... low battery` and `Alert sent` |
+| 7 | Alert topics | `mosquitto_sub -t 'iot/devices/+/alert' -v` | Alerts appear on `iot/devices/<id>/alert` |
+| 8 | Malformed JSON | `mosquitto_pub -t iot/devices/test/telemetry -m 'not json'` | `Invalid message from ...: invalid JSON` |
+| 9 | Broker restart | `sudo systemctl stop mosquitto`, wait, `sudo systemctl start mosquitto` | `Connection lost`, then `Connected to broker` and `Subscription active` |
+| 10 | Ctrl+C | Press `Ctrl+C` in the monitor | `Shutting down...` and `Device summary` |
+
+### Results
+
+Paste your output here, for example:
+
+```
+[14:20:37] Device: sensor_01 | Temperature: 36.7 C | Humidity: 53.6 % | Battery: 83 % | Since last message: 2 s
+[14:20:37] WARNING: sensor_01 - high temperature (36.7 C)
+[14:20:37] Alert sent: iot/devices/sensor_01/alert -> {"device_id":"sensor_01","alert":"HIGH_TEMPERATURE","value":36.72,"timestamp":1796041237}
+```
 
 ## Known limitations
 
-- Maximum 32 devices (`MAX_DEVICES`).
-- Alerts use QoS 0 for subscriptions and QoS 1 for alert publishing.
-- Thresholds are fixed in the code (not configurable).
-- Alerts are sent only when a value crosses the limit, not on every message.
-- No unit tests yet.
-- No systemd service.
-- Log file is overwritten on each run.
+- Maximum 32 devices.
+- Thresholds are fixed in the code.
+- Alerts are not retained, so a subscriber that connects later does not see earlier alerts.
+- Device data is shared between threads without a mutex, so a race condition is possible.
+- Device IDs with spaces or `/` are rejected.
+- Inactive devices are only reported in the log, no alert is published.
+- No TLS and no username/password.
+- No unit tests and no systemd service.
 
 ## Project files
 
-- `main.c` – application source
+- `main.c` – program source code
 - `Makefile` – build rules
-- `mqtt_simulator.py` – provided Python simulator
+- `mqtt_simulator.py` – provided simulator
+- `README.md` – this file
+- `.gitignore` – files that are not committed
