@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # MQTT IoT Device Monitor
 
 A command-line C program that receives telemetry from simulated IoT devices over MQTT, checks the values, shows the status of each device, and publishes alerts when a limit is exceeded.
@@ -370,4 +370,4 @@ Add your own results (screenshots or copied output) here.
 - `main.c` – application source
 - `Makefile` – build rules
 - `mqtt_simulator.py` – provided Python simulator
->>>>>>> 9adb00e (Update MQTT IoT Device Monitor)
+
