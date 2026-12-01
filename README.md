@@ -194,10 +194,12 @@ sudo systemctl start mosquitto
 ### Results
 
 <!-- Screenshot 1: monitor output (tests 1, 2, 3) -->
-![Monitor output](screenshots/01_monitor_output.png)
+![Monitor output](01_monitor_output.png)
+
 
 <!-- Screenshot 2: alerts in monitor and mosquitto_sub (tests 4, 5, 6, 7) -->
 ![Alerts](screenshots/02_alerts.png)
+
 
 <!-- Screenshot 3: malformed JSON (test 8) -->
 ![Malformed JSON](screenshots/03_malformed_json.png)
