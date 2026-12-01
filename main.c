@@ -1,10 +1,9 @@
-// main.c - MQTT IoT telemetry monitor
-//
-// How to run (each command in its own terminal):
-//   ./iot_monitor -H localhost -P 1883 -o monitor.log
-//   python mqtt_simulator.py
-//   mosquitto_sub -h localhost -t 'iot/devices/+/alert' -v
-
+/*
+How to run (each command in its own terminal):
+   ./iot_monitor -H localhost -P 1883 -o monitor.log
+   python mqtt_simulator.py
+  mosquitto_sub -h localhost -t 'iot/devices/+/alert' -v
+*/
 #include <math.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -31,7 +30,6 @@
 #define BATT_LIMIT      20     
 #define INACTIVE_SEC    10
 
-//one message
 typedef struct {
     char   id[ID_LEN];
     double temperature;
@@ -40,8 +38,7 @@ typedef struct {
     long   timestamp;
 } Telemetry;
 
-//last seen message
-typedef struct {
+typedef struct { 
     int    used;          //1
     char   id[ID_LEN];
     double temperature;
@@ -61,9 +58,7 @@ static FILE *log_file = NULL;
 static Device devices[MAX_DEVICES];
 
 
-
-// print a message with a timestamp to monitor.loggg
-static void log_msg(const char *fmt, ...) 
+static void log_msg(const char *fmt, ...)  
 {
     char stamp[16];
     char text[512];
@@ -85,10 +80,6 @@ static void log_msg(const char *fmt, ...)
     }
 }
 
-
-
-
-// Returns 1 if the ID has only allowed characters and a valid length 
     static int valid_id(const char *id)
     {
         size_t len = strlen(id);
@@ -96,10 +87,9 @@ static void log_msg(const char *fmt, ...)
         return len > 0 && len < ID_LEN && strspn(id, ID_CHARS) == len;
     }
 
-/* Reads a number field. Returns 1 if the field exists and is a finite number. */
-static int get_number(const cJSON *root, const char *name, double *out)
+static int get_number(const cJSON *root, const char *name, double *out) 
 {
-    const cJSON *item = cJSON_GetObjectItemCaseSensitive(root, name);
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(root, name); //!!!!!!!!!!!!!
 
     if (!cJSON_IsNumber(item) || !isfinite(item->valuedouble)) {
         return 0;
@@ -108,7 +98,6 @@ static int get_number(const cJSON *root, const char *name, double *out)
     return 1;
 }
 
-//check one message return NULL if valid and reason if invalid
 static const char *parse_telemetry(const char *text, Telemetry *t) //!!!!!!!!!!!!!!!
 {
     cJSON *root = cJSON_Parse(text);
@@ -145,10 +134,8 @@ static const char *parse_telemetry(const char *text, Telemetry *t) //!!!!!!!!!!!
     return reason;
 }
 
-//DEVICEs
 
-//if id free, return pointer to it, else return NULL
-static Device *find_device(const char *id)
+static Device *find_device(const char *id) //!!!!!!!!!
 {
     int free_index = -1;
 
@@ -173,29 +160,19 @@ static Device *find_device(const char *id)
 
 
 
-//Alerts
-static void send_alert(const Device *d, const char *type, double value) //!!!!!!!!!!!!!!!!!!!!!!
+
+static void send_alert(const Device *d, const char *type, double value)
 {
     char topic[128];
     char payload[256];
     int rc;
 
-    snprintf(topic, sizeof topic, "iot/devices/%s/alert", d->id);
-    snprintf(payload, sizeof payload,
+    snprintf(topic, sizeof(topic), "iot/devices/%s/alert", d->id);
+    snprintf(payload, sizeof(payload),
              "{\"device_id\":\"%s\",\"alert\":\"%s\",\"value\":%.2f,\"timestamp\":%ld}",
              d->id, type, value, d->timestamp);
 
-    rc = mosquitto_publish(mosq, NULL, topic, (int)strlen(payload), 
-                           payload, 1, false);
-    if (rc != MOSQ_ERR_SUCCESS) {
-        log_msg("ERROR: could not publish to %s: %s", topic, mosquitto_strerror(rc));
-    } else {
-    snprintf(topic, sizeof topic, "iot/devices/%s/alert", d->id);
-    snprintf(payload, sizeof payload,
-             "{\"device_id\":\"%s\",\"alert\":\"%s\",\"value\":%.2f,\"timestamp\":%ld}",
-             d->id, type, value, d->timestamp);
-
-    rc = mosquitto_publish(mosq, NULL, topic, (int)strlen(payload), 
+    rc = mosquitto_publish(mosq, NULL, topic, (int)strlen(payload),
                            payload, 1, false);
     if (rc != MOSQ_ERR_SUCCESS) {
         log_msg("ERROR: could not publish to %s: %s", topic, mosquitto_strerror(rc));
@@ -203,9 +180,8 @@ static void send_alert(const Device *d, const char *type, double value) //!!!!!!
         log_msg("Alert sent: %s -> %s", topic, payload);
     }
 }
-}
 
-//limit testing 
+
 static void check_limits(Device *d)
 {
     if (d->temperature > TEMP_LIMIT) {
@@ -240,7 +216,7 @@ static void check_limits(Device *d)
 }
 
 
-static void on_connect(struct mosquitto *m, void *userdata, int result) //when connected do this
+static void on_connect(struct mosquitto *m, void *userdata, int result)
 {
     int mid = 0;
     int rc;
@@ -256,7 +232,7 @@ static void on_connect(struct mosquitto *m, void *userdata, int result) //when c
 
     rc = mosquitto_subscribe(m, &mid, TELEMETRY_TOPIC, 0);
     if (rc != MOSQ_ERR_SUCCESS) {
-        log_msg("ERROR: subscribe failed: %s", mosquitto_strerror(rc));
+        log_msg("ERROR: subscribe failed: %s", mosquitto_strerror(rc)); //sterror?
     }
 }
 
@@ -267,7 +243,7 @@ static void on_subscribe(struct mosquitto *m, void *userdata, int mid,//when sub
     (void)userdata;
     (void)mid;
 
-    if (qos_count > 0 && (granted_qos[0] & 0x80)) {
+    if (qos_count > 0 && (granted_qos[0] & 0x80)) { //!!!!!!!!!!!!!!!!!!!!!!
         log_msg("ERROR: broker rejected subscription to %s", TELEMETRY_TOPIC);
     } else {
         log_msg("Subscription active: %s", TELEMETRY_TOPIC);
@@ -310,7 +286,6 @@ static void on_message(struct mosquitto *m, void *userdata, //!!!!!!!!!!!!!!!!!!
         return;
     }
 
-    /* MQTT payload has no end-of-string mark, so we copy it and add one */
     text = malloc((size_t)msg->payloadlen + 1);
     if (text == NULL) {
         log_msg("ERROR: out of memory");
@@ -334,7 +309,7 @@ static void on_message(struct mosquitto *m, void *userdata, //!!!!!!!!!!!!!!!!!!
         return;
     }
 
-    now = time(NULL); //from last to current mess
+    now = time(NULL);
     since_last = (d->last_seen == 0) ? 0 : (long)(now - d->last_seen);
     d->last_seen = now;
     d->inactive = 0;
@@ -350,7 +325,7 @@ static void on_message(struct mosquitto *m, void *userdata, //!!!!!!!!!!!!!!!!!!
     check_limits(d);
 }
 
-static void handle_sigint(int sig) //Ctrl + C
+static void handle_sigint(int sig)
 {
     (void)sig;
     running = 0;
@@ -360,7 +335,7 @@ static void handle_sigint(int sig) //Ctrl + C
 
 static void check_inactive_devices(void)
 {
-    time_t now = time(NULL);//current time
+    time_t now = time(NULL);
 
     for (int i = 0; i < MAX_DEVICES; i++) {
         if (!devices[i].used || devices[i].last_seen == 0) {
@@ -473,7 +448,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    //start mosq
+  
     mosquitto_lib_init();
 
     memset(&sa, 0, sizeof sa);
@@ -485,7 +460,7 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    /* 4. Create the MQTT client and set callbacks */
+
     snprintf(client_id, sizeof client_id, "iot_monitor_%ld", (long)getpid());
     mosq = mosquitto_new(client_id, true, NULL);
     if (mosq == NULL) {
@@ -500,7 +475,6 @@ int main(int argc, char *argv[])
     mosquitto_message_callback_set(mosq, on_message);
     mosquitto_reconnect_delay_set(mosq, 1, 30, false);
 
-    /* 5. Connect in the background and start the network thread */
     log_msg("Connecting to %s:%d ...", host, port);
 
     rc = mosquitto_connect_async(mosq, host, port, KEEPALIVE_SEC);
@@ -519,13 +493,12 @@ int main(int argc, char *argv[])
 
     log_msg("Monitor is running. Press Ctrl+C to stop.");
 
-    /* 6. Main thread waits for Ctrl+C */
     while (running) {
         sleep(1);
         check_inactive_devices();
     }
 
-    /* 7. Clean shutdown, then show the summary */
+  
     log_msg("Shutting down...");
     shutdown_all();
     print_summary();
