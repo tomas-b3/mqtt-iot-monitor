@@ -404,7 +404,6 @@ int main(int argc, char *argv[])
     int port = DEFAULT_PORT;
     const char *log_name = NULL;
     char client_id[64];
-    struct sigaction sa;
     char *end;
     long port_value;
     int opt;
@@ -451,14 +450,7 @@ int main(int argc, char *argv[])
   
     mosquitto_lib_init();
 
-    memset(&sa, 0, sizeof sa);
-    sa.sa_handler = handle_sigint;
-    sigemptyset(&sa.sa_mask);
-    if (sigaction(SIGINT, &sa, NULL) != 0) {
-        perror("Could not set up Ctrl+C handler");
-        shutdown_all();
-        return EXIT_FAILURE;
-    }
+    signal(SIGINT, handle_sigint);
 
 
     snprintf(client_id, sizeof client_id, "iot_monitor_%ld", (long)getpid());
