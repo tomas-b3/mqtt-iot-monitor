@@ -39,7 +39,7 @@ typedef struct {
 } Telemetry;
 
 typedef struct { 
-    int    used;          //1
+    int    used;          
     char   id[ID_LEN];
     double temperature;
     double humidity;
@@ -62,7 +62,7 @@ static void log_msg(const char *fmt, ...)
 {
     char stamp[16];
     char text[512];
-    time_t now = time(NULL); //time now
+    time_t now = time(NULL); 
     va_list args;
 
     strftime(stamp, sizeof(stamp), "%H:%M:%S", localtime(&now));
@@ -89,7 +89,7 @@ static void log_msg(const char *fmt, ...)
 
 static int get_number(const cJSON *root, const char *name, double *out) 
 {
-    const cJSON *item = cJSON_GetObjectItemCaseSensitive(root, name); //!!!!!!!!!!!!!
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(root, name); 
 
     if (!cJSON_IsNumber(item) || !isfinite(item->valuedouble)) {
         return 0;
@@ -98,7 +98,7 @@ static int get_number(const cJSON *root, const char *name, double *out)
     return 1;
 }
 
-static const char *parse_telemetry(const char *text, Telemetry *t) //!!!!!!!!!!!!!!!
+static const char *parse_telemetry(const char *text, Telemetry *t) 
 {
     cJSON *root = cJSON_Parse(text);
     cJSON *id;
@@ -135,7 +135,7 @@ static const char *parse_telemetry(const char *text, Telemetry *t) //!!!!!!!!!!!
 }
 
 
-static Device *find_device(const char *id) //!!!!!!!!!
+static Device *find_device(const char *id) 
 {
     int free_index = -1;
 
@@ -154,7 +154,7 @@ static Device *find_device(const char *id) //!!!!!!!!!
 
     memset(&devices[free_index], 0, sizeof devices[free_index]);
     devices[free_index].used = 1;
-    snprintf(devices[free_index].id, ID_LEN, "%s", id); //!!!!!!!!!!!!
+    snprintf(devices[free_index].id, ID_LEN, "%s", id); 
     return &devices[free_index];
 }
 
@@ -232,25 +232,25 @@ static void on_connect(struct mosquitto *m, void *userdata, int result)
 
     rc = mosquitto_subscribe(m, &mid, TELEMETRY_TOPIC, 0);
     if (rc != MOSQ_ERR_SUCCESS) {
-        log_msg("ERROR: subscribe failed: %s", mosquitto_strerror(rc)); //sterror?
+        log_msg("ERROR: subscribe failed: %s", mosquitto_strerror(rc));
     }
 }
 
-static void on_subscribe(struct mosquitto *m, void *userdata, int mid,//when subscribed do this
+static void on_subscribe(struct mosquitto *m, void *userdata, int mid,
                          int qos_count, const int *granted_qos)
 {
     (void)m;
     (void)userdata;
     (void)mid;
 
-    if (qos_count > 0 && (granted_qos[0] & 0x80)) { //!!!!!!!!!!!!!!!!!!!!!!
+    if (qos_count > 0 && (granted_qos[0] & 0x80)) { 
         log_msg("ERROR: broker rejected subscription to %s", TELEMETRY_TOPIC);
     } else {
         log_msg("Subscription active: %s", TELEMETRY_TOPIC);
     }
 }
 
-static void on_disconnect(struct mosquitto *m, void *userdata, int rc) //when disconnected do this
+static void on_disconnect(struct mosquitto *m, void *userdata, int rc) 
 
 {
     (void)m;
@@ -268,7 +268,7 @@ static void on_disconnect(struct mosquitto *m, void *userdata, int rc) //when di
 }
 
 
-static void on_message(struct mosquitto *m, void *userdata, //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+static void on_message(struct mosquitto *m, void *userdata, 
                        const struct mosquitto_message *msg)
 {
     char *text;
@@ -439,7 +439,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    //open log if -o
+    
     if (log_name != NULL) {
         log_file = fopen(log_name, "w");
         if (log_file == NULL) {
